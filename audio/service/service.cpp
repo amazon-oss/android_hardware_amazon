@@ -50,11 +50,15 @@ int main(int /* argc */, char* /* argv */[]) {
     const std::vector<InterfacesList> mandatoryInterfaces = {
         {
             "Audio Core API",
+            "fireos.hardware.audio@6.0::IDevicesFactory",
+            "fireos.hardware.audio@5.0::IDevicesFactory",
             "fireos.hardware.audio@4.0::IDevicesFactory",
             "fireos.hardware.audio@2.0::IDevicesFactory",
         },
         {
             "Audio Effect API",
+            "android.hardware.audio.effect@6.0::IEffectsFactory",
+            "android.hardware.audio.effect@5.0::IEffectsFactory",
             "android.hardware.audio.effect@4.0::IEffectsFactory",
             "android.hardware.audio.effect@2.0::IEffectsFactory",
         },
