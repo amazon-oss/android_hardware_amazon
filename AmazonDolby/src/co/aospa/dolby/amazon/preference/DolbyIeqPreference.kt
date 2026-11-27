@@ -29,9 +29,7 @@ class DolbyIeqPreference(context: Context, attrs: AttributeSet?) : ListPreferenc
     }
 
     private fun getIeqIconResId(): Int {
-        val ieqValue = value?.toIntOrNull() ?: 0
-        return when (ieqValue) {
-            0 -> R.drawable.ic_ieq_off
+        return when (findIndexOfValue(value)) {
             1 -> R.drawable.ic_ieq_balanced
             2 -> R.drawable.ic_ieq_warm
             3 -> R.drawable.ic_ieq_detailed
