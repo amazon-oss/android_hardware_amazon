@@ -15,10 +15,20 @@ android_app {
     system_ext_specific: true,
     privileged: true,
 
-    overrides: ["MusicFX", "AudioFX"],
+    overrides: ["MusicFX"],
     static_libs: [
         "SettingsLib",
         "SettingsLibTile",
         "androidx.preference_preference",
     ],
+
+    required: ["privapp_whitelist_co.aospa.dolby.amazon"],
+}
+
+prebuilt_etc {
+    name: "privapp_whitelist_co.aospa.dolby.amazon",
+    src: "privapp_whitelist_co.aospa.dolby.amazon.xml",
+    sub_dir: "permissions",
+    filename_from_src: true,
+    system_ext_specific: true,
 }

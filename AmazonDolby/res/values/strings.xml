@@ -28,7 +28,7 @@
     <string name="dolby_volume_leveler">Volume leveler</string>
     <string name="dolby_connect_headphones">Connect headphones</string>
     <string name="dolby_reset_profile">Reset to defaults</string>
-    <string name="dolby_footer">Dolby Atmos adjusts media playback. Each profile keeps its own settings.</string>
+    <string name="dolby_footer">Dolby Atmos adjusts media playback. Each profile keeps its own settings. AudioFX is turned off while Dolby Atmos is on.</string>
     <string name="dolby_reset_profile_toast">Succesfully reset settings for %1$s profile</string>
 
     <!-- Dolby profiles -->

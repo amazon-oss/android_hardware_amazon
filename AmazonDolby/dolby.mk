@@ -1,3 +1,4 @@
 # DolbyManager
 PRODUCT_PACKAGES += \
-    AmazonDAP
+    AmazonDAP \
+    AmazonDAPAudioFxOverlay

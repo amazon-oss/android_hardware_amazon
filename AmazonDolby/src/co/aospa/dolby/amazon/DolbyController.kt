@@ -6,10 +6,12 @@
 
 package co.aospa.dolby.amazon
 
+import android.app.ActivityManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
@@ -94,6 +96,7 @@ internal class DolbyController private constructor(private val context: Context)
             checkEffect()
             dolbyEffect.dsOn = value
             registerCallbacks = value
+            setAudioFxEnabled(!value)
             if (value) setCurrentProfile()
             DolbySwitchesProvider.notifyChanged(context)
         }
@@ -205,6 +208,33 @@ internal class DolbyController private constructor(private val context: Context)
         dlog(TAG, "updatePregain: index=$index device=$device db=$db pregain=$pregain")
         checkEffect()
         dolbyEffect.setPregain(pregain)
+    }
+
+    private fun setAudioFxEnabled(enabled: Boolean) {
+        val state =
+            if (enabled) PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+            else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        try {
+            if (!enabled) {
+                runCatching {
+                        context.stopService(Intent().setClassName(AUDIOFX_PACKAGE, AUDIOFX_SERVICE))
+                    }
+                    .onFailure { Log.w(TAG, "Failed to stop $AUDIOFX_SERVICE", it) }
+            }
+            context.packageManager.setApplicationEnabledSetting(AUDIOFX_PACKAGE, state, 0)
+            if (!enabled) {
+                val uid =
+                    context.packageManager.getPackageUid(
+                        AUDIOFX_PACKAGE,
+                        PackageManager.MATCH_DISABLED_COMPONENTS
+                    )
+                context.getSystemService(ActivityManager::class.java)!!.killUid(uid, TAG)
+            }
+        } catch (e: PackageManager.NameNotFoundException) {
+            dlog(TAG, "setAudioFxEnabled: $AUDIOFX_PACKAGE is not installed")
+        } catch (e: IllegalArgumentException) {
+            dlog(TAG, "setAudioFxEnabled: $AUDIOFX_PACKAGE is not installed")
+        }
     }
 
     fun setDsOnAndPersist(dsOn: Boolean) {
@@ -344,6 +374,8 @@ internal class DolbyController private constructor(private val context: Context)
     companion object {
         private const val TAG = "DolbyController"
         private const val EFFECT_PRIORITY = 100
+        private const val AUDIOFX_PACKAGE = "org.lineageos.audiofx"
+        private const val AUDIOFX_SERVICE = "org.lineageos.audiofx.service.AudioFxService"
         private val MEDIA_ATTRIBUTES =
             AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()
 
