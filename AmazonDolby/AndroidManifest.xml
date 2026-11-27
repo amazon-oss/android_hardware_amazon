@@ -39,8 +39,18 @@
             </intent-filter>
             <meta-data android:name="com.android.settings.category"
                        android:value="com.android.settings.category.ia.sound" />
+            <meta-data android:name="com.android.settings.order"
+                       android:value="-115" />
+            <meta-data android:name="com.android.settings.icon"
+                       android:resource="@drawable/ic_dolby" />
+            <meta-data android:name="com.android.settings.icon_tintable"
+                       android:value="true" />
+            <meta-data android:name="com.android.settings.keyhint"
+                       android:value="dolby" />
+            <meta-data android:name="com.android.settings.switch_uri"
+                       android:value="content://co.aospa.dolby.amazon.switches" />
             <meta-data android:name="com.android.settings.summary_uri"
-                       android:value="content://co.aospa.dolby.amazon.summary/dolby" />
+                       android:value="content://co.aospa.dolby.amazon.switches" />
         </activity>
 
         <activity
@@ -65,8 +75,8 @@
         </service>
 
         <provider
-            android:name=".SummaryProvider"
-            android:authorities="co.aospa.dolby.amazon.summary">
+            android:name=".DolbySwitchesProvider"
+            android:authorities="co.aospa.dolby.amazon.switches">
         </provider>
 
     </application>

@@ -95,6 +95,7 @@ internal class DolbyController private constructor(private val context: Context)
             dolbyEffect.dsOn = value
             registerCallbacks = value
             if (value) setCurrentProfile()
+            DolbySwitchesProvider.notifyChanged(context)
         }
 
     var profile: Int
@@ -103,6 +104,7 @@ internal class DolbyController private constructor(private val context: Context)
             dlog(TAG, "setProfile: $value")
             checkEffect()
             dolbyEffect.profile = value
+            DolbySwitchesProvider.notifyChanged(context)
         }
 
     init {
