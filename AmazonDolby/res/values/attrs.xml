@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2014 The Android Open Source Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+
+    <declare-styleable name="SwitchBar">
+        <attr name="switchBarMarginStart" format="dimension" />
+        <attr name="switchBarMarginEnd" format="dimension" />
+        <attr name="switchBarBackgroundColor" format="color" />
+        <attr name="switchBarBackgroundActivatedColor" format="color" />
+    </declare-styleable>
+
+</resources>

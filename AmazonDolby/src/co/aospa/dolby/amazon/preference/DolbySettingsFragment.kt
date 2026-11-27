@@ -13,6 +13,7 @@ import android.media.AudioManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.View
 import android.widget.Toast
 import androidx.preference.ListPreference
 import androidx.preference.Preference
@@ -20,9 +21,9 @@ import androidx.preference.Preference.OnPreferenceChangeListener
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreference
+import co.aospa.dolby.amazon.DolbyActivity
 import co.aospa.dolby.amazon.DolbyConstants.Companion.PREF_BASS
 import co.aospa.dolby.amazon.DolbyConstants.Companion.PREF_DIALOGUE
-import co.aospa.dolby.amazon.DolbyConstants.Companion.PREF_ENABLE
 import co.aospa.dolby.amazon.DolbyConstants.Companion.PREF_HP_VIRTUALIZER
 import co.aospa.dolby.amazon.DolbyConstants.Companion.PREF_IEQ
 import co.aospa.dolby.amazon.DolbyConstants.Companion.PREF_PRESET
@@ -34,11 +35,14 @@ import co.aospa.dolby.amazon.DolbyConstants.Companion.PREF_VOLUME
 import co.aospa.dolby.amazon.DolbyConstants.Companion.dlog
 import co.aospa.dolby.amazon.DolbyController
 import co.aospa.dolby.amazon.R
+import com.android.settingslib.widget.RadioButtonPreference
 
 class DolbySettingsFragment : PreferenceFragmentCompat(), OnPreferenceChangeListener {
 
-    private val switchBar by lazy { findPreference<SwitchPreference>(PREF_ENABLE)!! }
-    private val profilePref by lazy { findPreference<ListPreference>(PREF_PROFILE)!! }
+    private val switchBar by lazy { (requireActivity() as DolbyActivity).switchBar }
+    private val profileCategory by lazy {
+        findPreference<PreferenceCategory>("dolby_category_profile")!!
+    }
     private val presetPref by lazy { findPreference<Preference>(PREF_PRESET)!! }
     private val ieqPref by lazy { findPreference<DolbyIeqPreference>(PREF_IEQ)!! }
     private val dialoguePref by lazy { findPreference<ListPreference>(PREF_DIALOGUE)!! }
@@ -53,6 +57,7 @@ class DolbySettingsFragment : PreferenceFragmentCompat(), OnPreferenceChangeList
         findPreference<PreferenceCategory>("dolby_category_settings")!!
     }
     private var stereoPref: ListPreference? = null
+    private val profilePrefs = mutableListOf<RadioButtonPreference>()
 
     private val dolbyController by lazy { DolbyController.getInstance(requireContext()) }
     private val audioManager by lazy { requireContext().getSystemService(AudioManager::class.java) }
@@ -93,11 +98,22 @@ class DolbySettingsFragment : PreferenceFragmentCompat(), OnPreferenceChangeList
         preferenceManager.preferenceDataStore =
             DolbyPreferenceStore(requireContext()).also { it.profile = profile }
 
-        val dsOn = dolbyController.dsOn
-        switchBar.onPreferenceChangeListener = this
-        switchBar.setChecked(dsOn)
+        val entries = resources.getStringArray(R.array.dolby_profile_entries)
+        val values = resources.getStringArray(R.array.dolby_profile_values)
+        val summaries = resources.getStringArray(R.array.dolby_profile_summaries)
+        entries.forEachIndexed { index, entry ->
+            val pref =
+                RadioButtonPreference(requireContext()).apply {
+                    key = "${PREF_PROFILE}_${values[index]}"
+                    title = entry
+                    summary = summaries[index]
+                    isPersistent = false
+                    setOnClickListener { onProfileSelected(values[index].toInt()) }
+                }
+            profileCategory.addPreference(pref)
+            profilePrefs.add(pref)
+        }
 
-        profilePref.onPreferenceChangeListener = this
         hpVirtPref.onPreferenceChangeListener = this
         spkVirtPref.onPreferenceChangeListener = this
         stereoPref?.onPreferenceChangeListener = this
@@ -111,7 +127,7 @@ class DolbySettingsFragment : PreferenceFragmentCompat(), OnPreferenceChangeList
             updateProfileSpecificPrefs()
             Toast.makeText(
                     requireContext(),
-                    getString(R.string.dolby_reset_profile_toast, profilePref.summary),
+                    getString(R.string.dolby_reset_profile_toast, dolbyController.getProfileName()),
                     Toast.LENGTH_SHORT
                 )
                 .show()
@@ -120,36 +136,44 @@ class DolbySettingsFragment : PreferenceFragmentCompat(), OnPreferenceChangeList
 
         audioManager!!.registerAudioDeviceCallback(audioDeviceCallback, handler)
         updateSpeakerState()
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        switchBar.isChecked = dolbyController.dsOn
+        switchBar.onSwitchChanged = { isChecked ->
+            dlog(TAG, "switchBar -> $isChecked")
+            dolbyController.setDsOnAndPersist(isChecked)
+            updateProfileSpecificPrefs()
+        }
         updateProfileSpecificPrefs()
     }
 
     override fun onDestroyView() {
         dlog(TAG, "onDestroyView")
+        switchBar.onSwitchChanged = null
         audioManager!!.unregisterAudioDeviceCallback(audioDeviceCallback)
         super.onDestroyView()
     }
 
     override fun onResume() {
         super.onResume()
+        switchBar.isChecked = dolbyController.dsOn
+        updateProfileSpecificPrefs()
+    }
+
+    private fun onProfileSelected(profile: Int) {
+        dlog(TAG, "onProfileSelected: $profile")
+        dolbyController.profile = profile
+        val store = preferenceManager.preferenceDataStore as DolbyPreferenceStore
+        store.putString(PREF_PROFILE, profile.toString())
+        store.profile = profile
         updateProfileSpecificPrefs()
     }
 
     override fun onPreferenceChange(preference: Preference, newValue: Any): Boolean {
         dlog(TAG, "onPreferenceChange: key=${preference.key} value=$newValue")
         when (preference.key) {
-            PREF_ENABLE -> {
-                val isChecked = newValue as Boolean
-                dlog(TAG, "PREF_ENABLE -> $isChecked")
-                dolbyController.dsOn = isChecked
-                updateProfileSpecificPrefs()
-            }
-            PREF_PROFILE -> {
-                val profile = newValue.toString().toInt()
-                dolbyController.profile = profile
-                (preferenceManager.preferenceDataStore as DolbyPreferenceStore).profile = profile
-                updateProfileSpecificPrefs()
-            }
-
             PREF_SPK_VIRTUALIZER -> {
                 dolbyController.setSpeakerVirtEnabled(newValue as Boolean)
             }
@@ -200,27 +224,13 @@ class DolbySettingsFragment : PreferenceFragmentCompat(), OnPreferenceChangeList
                 " isOnSpeaker=$isOnSpeaker"
         )
 
-        profilePref.setEnabled(dsOn)
-        profilePref.apply {
-            if (entryValues.contains(currentProfile.toString())) {
-                summary = "%s"
-                value = currentProfile.toString()
-            } else {
-                summary = unknownRes
-                dlog(TAG, "current profile $currentProfile unknown")
-            }
-        }
+        profileCategory.isEnabled = dsOn
+        profilePrefs.forEach { it.isChecked = it.key == "${PREF_PROFILE}_$currentProfile" }
 
         val enable = dsOn && (currentProfile != -1)
-        presetPref.setEnabled(enable)
-        spkVirtPref.setEnabled(enable)
-        ieqPref.setEnabled(enable)
-        dialoguePref.setEnabled(enable)
-        volumePref.setEnabled(enable)
-        resetPref.setEnabled(enable)
-        hpVirtPref.setEnabled(enable && !isOnSpeaker)
-        stereoPref?.setEnabled(enable && !isOnSpeaker)
-        bassPref.setEnabled(enable)
+        settingsCategory.isEnabled = enable
+        hpVirtPref.isEnabled = !isOnSpeaker
+        stereoPref?.isEnabled = !isOnSpeaker
 
         if (!enable) return
 
@@ -248,9 +258,9 @@ class DolbySettingsFragment : PreferenceFragmentCompat(), OnPreferenceChangeList
             }
         }
 
-        spkVirtPref.setChecked(dolbyController.getSpeakerVirtEnabled(currentProfile))
-        volumePref.setChecked(dolbyController.getVolumeLevelerEnabled(currentProfile))
-        bassPref.setChecked(dolbyController.getBassEnhancerEnabled(currentProfile))
+        spkVirtPref.isChecked = dolbyController.getSpeakerVirtEnabled(currentProfile)
+        volumePref.isChecked = dolbyController.getVolumeLevelerEnabled(currentProfile)
+        bassPref.isChecked = dolbyController.getBassEnhancerEnabled(currentProfile)
 
         // below prefs are not enabled on loudspeaker
         if (isOnSpeaker) {
@@ -271,7 +281,7 @@ class DolbySettingsFragment : PreferenceFragmentCompat(), OnPreferenceChangeList
         }
 
         hpVirtPref.apply {
-            setChecked(dolbyController.getHeadphoneVirtEnabled(currentProfile))
+            isChecked = dolbyController.getHeadphoneVirtEnabled(currentProfile)
             summary = null
         }
     }

@@ -7,19 +7,9 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:title="@string/dolby_title">
 
-    <SwitchPreference
-        android:defaultValue="true"
-        android:key="dolby_enable"
-        android:title="@string/dolby_enable" />
-
-    <ListPreference
-        android:key="dolby_profile"
-        android:entries="@array/dolby_profile_entries"
-        android:entryValues="@array/dolby_profile_values"
-        android:defaultValue="0"
-        android:title="@string/dolby_profile_title"
-        android:summary="%s"
-        android:icon="@drawable/ic_dolby" />
+    <PreferenceCategory
+        android:key="dolby_category_profile"
+        android:title="@string/dolby_category_profile" />
 
     <PreferenceCategory
         android:key="dolby_category_settings"
@@ -40,6 +30,12 @@
             android:entryValues="@array/dolby_ieq_values"
             android:title="@string/dolby_ieq" />
 
+        <ListPreference
+            android:key="dolby_dialogue"
+            android:entries="@array/dolby_dialogue_entries"
+            android:entryValues="@array/dolby_dialogue_values"
+            android:title="@string/dolby_dialogue_enhancer" />
+
         <SwitchPreference
             android:key="dolby_spk_virtualizer"
             android:title="@string/dolby_spk_virtualizer" />
@@ -55,12 +51,6 @@
             android:title="@string/dolby_stereo_widening"
             android:dependency="dolby_virtualizer" />
 
-        <ListPreference
-            android:key="dolby_dialogue"
-            android:entries="@array/dolby_dialogue_entries"
-            android:entryValues="@array/dolby_dialogue_values"
-            android:title="@string/dolby_dialogue_enhancer" />
-
         <SwitchPreference
             android:key="dolby_bass"
             android:title="@string/dolby_bass_enhancer" />
@@ -74,5 +64,10 @@
             android:title="@string/dolby_reset_profile" />
 
     </PreferenceCategory>
+
+    <com.android.settingslib.widget.FooterPreference
+        android:key="footer_preference"
+        android:title="@string/dolby_footer"
+        android:selectable="false" />
 
 </PreferenceScreen>
