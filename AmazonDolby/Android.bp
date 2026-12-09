@@ -5,17 +5,15 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 
-android_app {
-    name: "AmazonDAP",
+java_defaults {
+    name: "AmazonDAP_defaults",
 
     srcs: ["src/**/*.kt"],
     resource_dirs: ["res"],
-    certificate: "platform",
     platform_apis: true,
     system_ext_specific: true,
     privileged: true,
 
-    overrides: ["MusicFX", "AudioFX"],
     static_libs: [
         "SettingsLib",
         "SpaLib",
@@ -25,4 +23,19 @@ android_app {
         "androidx.preference_preference",
         "org.lineageos.settings.resources",
     ],
+}
+
+android_app {
+    name: "AmazonDAP",
+    defaults: ["AmazonDAP_defaults"],
+
+    certificate: "platform",
+    overrides: ["MusicFX", "AudioFX"],
+}
+
+android_app {
+    name: "AmazonDAPAddon",
+    defaults: ["AmazonDAP_defaults"],
+
+    manifest: "AndroidManifest-addon.xml",
 }
